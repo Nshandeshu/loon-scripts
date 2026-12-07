@@ -1,0 +1,13 @@
+#!name = xc
+#!desc = 定时任务；凭证仅在本地填写。先诊断，成功后切换自动模式。
+#!homepage = https://github.com/Nshandeshu/loon-scripts
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-07
+#!type = normal
+
+[Argument]
+mode = select,"diagnose","auto",type=string,tag=运行模式,desc=先用diagnose诊断成功后改为auto
+refresh_token = input,"",type=string,tag=初始凭证,desc=仅首次在本地填写；诊断成功保存后清空此项
+
+[Script]
+cron "0 */10 0-2 * * *" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc", timeout=90
