@@ -2,7 +2,7 @@
 #!desc = 定时任务；凭证仅在本地填写。先诊断，成功后切换自动模式。
 #!homepage = https://github.com/Nshandeshu/loon-scripts
 #!loon_version = 3.5.1(983)
-#!date = 2026-12-07
+#!date = 2026-12-08
 #!type = normal
 
 [Argument]
@@ -10,4 +10,11 @@ mode = select,"diagnose","auto",type=string,tag=运行模式,desc=先用diagnose
 refresh_token = input,"",type=string,tag=初始凭证,desc=仅首次在本地填写；诊断成功保存后清空此项
 
 [Script]
-cron "0 */10 0-2 * * *" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc", timeout=90
+cron "0 5 0 * * 1" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-mon", timeout=90
+cron "0 13 0 * * 2" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-tue", timeout=90
+cron "0 21 0 * * 3" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-wed", timeout=90
+cron "0 29 0 * * 4" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-thu", timeout=90
+cron "0 37 0 * * 5" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-fri", timeout=90
+cron "0 45 0 * * 6" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-sat", timeout=90
+cron "0 53 0 * * 0" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-sun", timeout=90
+cron "0 59 0 * * *" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/xc.js", {${mode}, ${refresh_token}}) with tag="xc-fallback", timeout=90

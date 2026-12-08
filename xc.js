@@ -1,8 +1,8 @@
 /**
- * xc API · Loon 本地签到 v2（2026-12-07）
+ * xc API · Loon 本地签到 v2（2026-12-08）
  * 仅访问 https://xingchiapi.com；不含账号凭证。
- * Cron 使用 6 字段：秒=0，分=每10分钟，时=0-2，日/月/周=任意。
- * 完整表达式见说明文件，请在 Loon 定时设置中填写；设备使用北京时间。
+ * Cron 使用 6 字段：按周一至周日安排 00:05、00:13、00:21、00:29、00:37、00:45、00:53，并每天 00:59 兜底；设备使用北京时间。
+ * 每天最多两次触发；计划时间或 00:59 兜底后，脚本只在当天未完成时请求接口。
  * 测试模式会刷新登录凭证并查询状态，不会提交签到。
  */
 
@@ -21,6 +21,9 @@ var TOKEN_VERSION = "2026-12-07-v2-01"; // 日后换初始 Token 时，同时改
   var ended = false, watchdog = null, lockOwner = "";
   var state = {}, secrets = [], now = Date.now();
   var parts = beijing(now), today = parts.date, minute = parts.minute;
+  // JavaScript getUTCDay(): Sunday=0, Monday=1... Saturday=6.
+  // 00:05/13/21/29/37/45/53, Monday through Sunday respectively.
+  var WEEK_MINUTES = { 1: 5, 2: 13, 3: 21, 4: 29, 5: 37, 6: 45, 0: 53 };
 
   function object(x) { return x !== null && typeof x === "object" && !Array.isArray(x); }
   function text(x) { return typeof x === "string" ? x.trim() : ""; }
@@ -29,7 +32,7 @@ var TOKEN_VERSION = "2026-12-07-v2-01"; // 日后换初始 Token 时，同时改
   function beijing(ms) {
     var d = new Date(ms + 8 * 3600000);
     return { date: d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()),
-      minute: d.getUTCHours() * 60 + d.getUTCMinutes() };
+      minute: d.getUTCHours() * 60 + d.getUTCMinutes(), weekday: d.getUTCDay() };
   }
   function pad(n) { return ("0" + n).slice(-2); }
   function clock(m) { return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
@@ -61,7 +64,7 @@ var TOKEN_VERSION = "2026-12-07-v2-01"; // 日后换初始 Token 时，同时改
   function finish() {
     if (ended) return;
     ended = true;
-    if (watchdog !== null) clearTimeout(watchdog);
+    if (typeof clearTimeout === "function" && watchdog !== null) clearTimeout(watchdog);
     release();
     $done();
   }
@@ -95,7 +98,7 @@ var TOKEN_VERSION = "2026-12-07-v2-01"; // 日后换初始 Token 时，同时改
       }
       MANUAL_TEST = args.mode === "diagnose";
     }
-    if (args.refresh_token !== undefined && args.refresh_token !== "") {
+    if (args.refresh_token !== undefined && args.refresh_token !== null && args.refresh_token !== "") {
       if (!token(args.refresh_token)) { fail("本地参数", "refresh_token 无效；请在 Loon 本地粘贴真实凭证，不要上传给他人"); return false; }
       INITIAL_REFRESH_TOKEN = text(args.refresh_token);
       TOKEN_VERSION = "argument-v1-" + seedTag(INITIAL_REFRESH_TOKEN);
@@ -237,8 +240,7 @@ var TOKEN_VERSION = "2026-12-07-v2-01"; // 日后换初始 Token 时，同时改
     remember(INITIAL_REFRESH_TOKEN);
     log("脚本启动；模式=" + (MANUAL_TEST ? "手动诊断（不签到）" : "正式签到"));
     log("北京时间=" + today + " " + clock(minute));
-    if (!MANUAL_TEST && minute > 150) { log("已超过 02:30 签到窗口，正常跳过"); finish(); return; }
-    // 必须拿到新版执行标记后再读取和更新状态；旧任务仍须手动停用。
+    // 沿用执行锁和状态键；只在锁内读取或修改凭证，旧任务仍须停用。
     if (!acquire()) return;
     var raw;
     try { raw = $persistentStore.read(STORE_KEY); }
@@ -248,32 +250,27 @@ var TOKEN_VERSION = "2026-12-07-v2-01"; // 日后换初始 Token 时，同时改
       if (!object(state)) { fail("读取状态", "保存的状态不是有效对象；请保留新凭证后再处理存储，不要盲目清除"); return; }
     }
     remember(state.refreshToken);
+    if (!MANUAL_TEST) {
+      // 完成记录优先于时间门禁；兜底及白天手动运行都不再误报“超过窗口”。
+      if (state.doneDate === today) {
+        log("今日已签到（本地已记录）；本次不刷新凭证、不请求接口"); finish(); return;
+      }
+      if (minute > 59) {
+        log("已超过 00:59 最后尝试时间；今日无本地成功记录，本次不请求接口"); finish(); return;
+      }
+      var target = WEEK_MINUTES[parts.weekday];
+      log("今日计划=周" + "日一二三四五六".charAt(parts.weekday) + " " + clock(target) + "；兜底=00:59");
+      // 不要求恰好命中计划分钟：晚于目标但仍在00时内也能尝试。
+      // 旧版保存的随机targetMinute不再参与判断；保留凭证和完成记录。
+      if (minute < target) {
+        log("尚未到今日计划时间，正常跳过；请更新插件，使用每周轮换定时"); finish(); return;
+      }
+    }
     if (token(INITIAL_REFRESH_TOKEN) && (state.tokenVersion !== TOKEN_VERSION || !token(state.refreshToken))) {
       state.refreshToken = text(INITIAL_REFRESH_TOKEN);
       state.tokenVersion = TOKEN_VERSION;
       if (!save()) { fail("初始化凭证", "新凭证无法保存，未发起请求"); return; }
       log("已导入本地填写的新凭证");
-    }
-    if (!MANUAL_TEST) {
-      if (state.doneDate === today) { log("本地已记录今日领取，正常跳过"); finish(); return; }
-      var validTarget = state.date === today && typeof state.targetMinute === "number" &&
-        isFinite(state.targetMinute) && Math.floor(state.targetMinute) === state.targetMinute &&
-        state.targetMinute >= 0 && state.targetMinute < 120;
-      if (!validTarget) {
-        state.date = today;
-        if (minute < 120) {
-          state.targetMinute = minute + Math.floor(Math.random() * (120 - minute));
-          log("今日随机目标=" + clock(state.targetMinute) + "；实际在到点后的首次定时触发执行");
-        } else {
-          state.targetMinute = 119;
-          log("首次运行已到 02:00-02:30，进入补签检查，不再生成未来随机时间");
-        }
-        if (!save()) { fail("保存随机时间", "持久化失败，停止本次执行，未发起请求"); return; }
-      }
-      if (minute < state.targetMinute) {
-        log("尚未到随机目标 " + clock(state.targetMinute) + "，正常跳过；请保持每10分钟触发");
-        finish(); return;
-      }
     }
     refresh();
   }
