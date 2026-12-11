@@ -5,7 +5,7 @@
  * 需要支持通知 clipboard 字段的 Loon 版本，建议更新到最新版。
  *
  * 可选：在系统“快捷指令”中新建一个仅含“打开 App → ddPlayer”的快捷指令，
- * 把它的名字填入下面的 OPEN_APP_SHORTCUT。点击通知时会同时运行它。
+ * 插件用户在本地参数中填写快捷指令名称；独立脚本可填写 OPEN_APP_SHORTCUT。
  * 这只负责打开 App；仍需由 DD Player 识别或手动粘贴视频链接。
  */
 const OPEN_APP_SHORTCUT = "";
@@ -13,11 +13,13 @@ const SEEN_KEY = "yingxia_ddplayer_loon_seen";
 const DEDUP_MS = 10 * 60 * 1000;
 
 try {
+  const shortcutName = (typeof $argument !== "undefined" && $argument &&
+    typeof $argument.shortcut_name === "string") ? $argument.shortcut_name.trim() : OPEN_APP_SHORTCUT;
   const url = (typeof $request !== "undefined" && $request && $request.url) || "";
   if (isVideo(url) && !seenRecently(url)) {
     const attach = { clipboard: url };
-    if (OPEN_APP_SHORTCUT) {
-      attach.openUrl = "shortcuts://run-shortcut?name=" + encodeURIComponent(OPEN_APP_SHORTCUT);
+    if (shortcutName) {
+      attach.openUrl = "shortcuts://run-shortcut?name=" + encodeURIComponent(shortcutName);
     }
     $notification.post(
       "视频链接 · DD Player",

@@ -7,7 +7,9 @@
 捕获视频链接，点击 Loon 通知复制，再到 DD Player 粘贴播放。支持可选快捷指令打开 App；尚未确认 DD Player 的外部播放 URL Scheme，真机效果待验证。
 
 - 脚本：[YingxiaDDPlayerLoon.js](./YingxiaDDPlayerLoon.js)
+- 插件：[YingxiaDDPlayerLoon.plugin](./YingxiaDDPlayerLoon.plugin)（推荐，在 Loon 插件页安装）
 - [配置与使用说明](./YingxiaDDPlayerLoon.md)
+- 插件地址：`https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/YingxiaDDPlayerLoon.plugin`
 - Raw 地址：`https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/YingxiaDDPlayerLoon.js`
 
 ## xc
