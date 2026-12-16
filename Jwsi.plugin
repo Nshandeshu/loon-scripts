@@ -1,0 +1,21 @@
+#!name = Jwsi
+#!desc = 贾维斯每日签到；支持连签及额度上限提示，默认只诊断，凭证本地保存。
+#!homepage = https://github.com/Nshandeshu/loon-scripts
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-16
+#!type = normal
+
+[Argument]
+mode = select,"diagnose","auto",type=string,tag=运行模式,desc=诊断成功后选auto；白天手动签到使用Jwsi-claim任务
+refresh_token = input,"",type=string,tag=初始凭证,desc=贾维斯网站登录Refresh Token，不是模型API Key；诊断保存后清空
+
+[Script]
+cron "0 5 0 * * 1" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-mon", timeout=90
+cron "0 13 0 * * 2" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-tue", timeout=90
+cron "0 21 0 * * 3" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-wed", timeout=90
+cron "0 29 0 * * 4" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-thu", timeout=90
+cron "0 37 0 * * 5" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-fri", timeout=90
+cron "0 45 0 * * 6" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-sat", timeout=90
+cron "0 53 0 * * 0" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-sun", timeout=90
+cron "0 59 0 * * *" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", {${mode}, ${refresh_token}}) with tag="Jwsi-fallback", timeout=90
+generic then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.js", "{\"mode\":\"claim\"}") with tag="Jwsi-claim", timeout=90
