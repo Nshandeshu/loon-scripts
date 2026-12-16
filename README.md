@@ -2,6 +2,15 @@
 
 通过 **Loon 本地参数**配置的脚本。仓库不接收真实账号凭证。
 
+## Ominds
+
+OpenMinds 每日额度领取，沿用 xc 的本地凭证、诊断和定时兜底机制，适配本站独立的每日额度补满接口。
+
+- 插件：[Ominds.plugin](./Ominds.plugin)
+- 脚本：[Ominds.js](./Ominds.js)
+- [安装、凭证获取、手动补领及验证说明](./Ominds.md)
+- 默认只诊断；使用网站登录的 **Refresh Token**，不是模型 API Key。尚需 Loon 真机验证。
+
 ## xc
 
 - 插件：[xc.plugin](./xc.plugin)（包含远程定时配置）

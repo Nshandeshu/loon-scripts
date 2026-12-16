@@ -1,0 +1,21 @@
+#!name = Ominds
+#!desc = 每日额度领取；Refresh Token 仅在本地填写，默认只诊断。支持白天手动补领。
+#!homepage = https://github.com/Nshandeshu/loon-scripts
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-16
+#!type = normal
+
+[Argument]
+mode = select,"diagnose","auto",type=string,tag=运行模式,desc=先诊断成功再选auto；白天手动补领使用单独的Ominds-claim任务
+refresh_token = input,"",type=string,tag=初始凭证,desc=网站登录Refresh Token，不是模型API Key；诊断保存后清空
+
+[Script]
+cron "0 5 0 * * 1" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-mon", timeout=90
+cron "0 13 0 * * 2" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-tue", timeout=90
+cron "0 21 0 * * 3" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-wed", timeout=90
+cron "0 29 0 * * 4" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-thu", timeout=90
+cron "0 37 0 * * 5" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-fri", timeout=90
+cron "0 45 0 * * 6" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-sat", timeout=90
+cron "0 53 0 * * 0" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-sun", timeout=90
+cron "0 59 0 * * *" then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", {${mode}, ${refresh_token}}) with tag="Ominds-fallback", timeout=90
+generic then script("https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Ominds.js", "{\"mode\":\"claim\"}") with tag="Ominds-claim", timeout=90
