@@ -2,7 +2,8 @@
  * Jwsi · Loon 每日签到（2026-12-16）
  * 仅访问 https://jarvisai.to；不包含账号凭证。
  * 依据公开 /perks/ 网页：GET perks/api/status，POST perks/api/checkin。
- * 默认诊断，不签到；轮换凭证先保存。详见 Jwsi.md。
+ * 默认诊断，不签到；轮换凭证先保存。网络诊断版本 2026-12-16.2。
+ * 详见 Jwsi.md。
  */
 (function () {
   "use strict";
@@ -98,12 +99,26 @@
     }
     return true;
   }
+  function networkError(error, synchronous) {
+    // 仅分类，绝不输出原始 error（可能含 URL、请求体或登录凭证）。
+    var code = object(error) ? Number(error.code) : NaN;
+    var message = typeof error === "string" ? error :
+      (error && typeof error.message === "string" ? error.message : "");
+    if (synchronous) return "发起请求时异常，请检查 Loon 脚本运行环境";
+    if (code === -1001 || /timed?\s*out|timeout|超时/i.test(message)) return "请求超时";
+    if (code === -1003 || code === -1006 || /dns|resolve|找不到.*主机|域名.*解析/i.test(message)) return "DNS 解析失败";
+    if ((code <= -1200 && code >= -1206) || /tls|ssl|certificate|证书|安全连接/i.test(message)) return "TLS/证书连接失败";
+    if (code === -1009 || /offline|not connected|网络未连接/i.test(message)) return "网络未连接";
+    if (code === -1004 || code === -1005 || /connect|connection|连接失败|连接.*断开/i.test(message)) return "连接失败或中断";
+    return "未识别的网络错误，请检查 Loon 请求记录和当前节点";
+  }
   function detail(r) {
     var s = "HTTP " + (r.status || "无状态码");
     // 不输出原始响应、任意 error/message 或请求头。
     if (object(r.json) && typeof r.json.code === "string" && /^[A-Z0-9_]{1,80}$/.test(r.json.code)) s += "，code=" + r.json.code;
-    if (r.error) s += "，网络错误";
-    if (!object(r.json)) s += "，非 JSON 响应（可能是网站验证页）";
+    if (r.error) s += "，" + r.networkError;
+    if (!r.hasBody) s += "，未收到响应正文";
+    else if (!object(r.json)) s += "，非 JSON 响应" + (r.challenge ? "（疑似网站验证页）" : "");
     if (r.status === 401) s += "，请在网页重新登录，并更新 Loon 中的 Refresh Token";
     if (r.status === 403) s += "，网站拒绝访问，请先在浏览器检查账号及验证状态";
     if (r.status === 429) s += "，请求受限，本次不重试";
@@ -117,17 +132,20 @@
     var options = { url: ORIGIN + path, headers: headers, timeout: 15000 };
     if (body !== null) options.body = JSON.stringify(body);
     var called = false;
-    function handler(error, response, raw) {
+    function handler(error, response, raw, synchronous) {
       if (ended || called) return;
       called = true;
-      var r = { error: !!error, status: Number(response && (response.status || response.statusCode)) || 0, json: parse(raw) };
+      var r = { error: !!error, status: Number(response && (response.status || response.statusCode)) || 0,
+        json: parse(raw), networkError: error ? networkError(error, synchronous) : "",
+        hasBody: raw !== undefined && raw !== null && raw !== "",
+        challenge: typeof raw === "string" && /cloudflare|turnstile|captcha|just a moment/i.test(raw) };
       log(stage + "：" + detail(r));
       try { callback(r); } catch (e) { fail(stage, "响应处理异常，未输出原始内容"); }
     }
     try {
       if (method === "POST") $httpClient.post(options, handler);
       else $httpClient.get(options, handler);
-    } catch (e) { handler(true, null, null); }
+    } catch (e) { handler(e, null, null, true); }
   }
   function ok(r) { return !r.error && r.status >= 200 && r.status < 300 && object(r.json) && !r.json.error && r.json.success !== false; }
   function statusData(r) {
@@ -191,7 +209,9 @@
     remember(rt);
     request("刷新登录", "POST", "/api/v1/auth/refresh", { refresh_token: rt }, null, function (r) {
       var data = ok(r) && r.json.code === 0 && object(r.json.data) ? r.json.data : null;
-      if (!data || data.success === false) { fail("刷新登录", detail(r) + "；请检查网页登录状态，必要时重新授权"); return; }
+      if (!data || data.success === false) {
+        fail("刷新登录", detail(r) + (r.error && !r.status ? "；尚未取得 HTTP 响应，先检查网络连接及当前节点" : "；请检查网页登录状态，必要时重新授权")); return;
+      }
       remember(data.refresh_token); remember(data.access_token);
       if (!token(data.refresh_token)) { fail("刷新登录", "缺少有效的轮换 Refresh Token，未继续签到"); return; }
       state.refreshToken = text(data.refresh_token);

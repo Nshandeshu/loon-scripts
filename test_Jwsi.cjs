@@ -238,6 +238,27 @@ test("Cloudflare HTML 响应不提交", () => {
   const r = run({ steps: [refreshStep(), statusStep({}, { raw: "<html>Cloudflare challenge</html>" })] });
   assert.match(r.output, /非 JSON/); assert.equal(r.calls.length, 2);
 });
+for (const [name, error, label] of [
+  ["超时字符串", "The request timed out. " + SEED, "请求超时"],
+  ["DNS 错误", "Could not resolve host", "DNS 解析失败"],
+  ["TLS 错误", { code: -1200, message: "private@example.test " + SEED }, "TLS/证书连接失败"],
+  ["离线错误", { code: -1009 }, "网络未连接"],
+  ["连接失败", "Failed to connect to host", "连接失败"],
+  ["未知错误", { message: SEED + " private@example.test" }, "未识别的网络错误"]
+]) test(name + "分类诊断且不误报验证页", () => {
+  const r = run({ steps: [refreshStep({ error, http: 0, raw: "" })] });
+  assert.match(r.output, new RegExp(label));
+  assert.doesNotMatch(r.output, /网站验证页|重新授权/);
+  assert.equal(r.calls.length, 1);
+});
+test("普通 HTML 不直接猜测网站验证", () => {
+  const r = run({ steps: [refreshStep(), statusStep({}, { raw: "<html>Maintenance</html>" })] });
+  assert.match(r.output, /非 JSON 响应/); assert.doesNotMatch(r.output, /网站验证页/);
+});
+test("同步异常与异步网络错误区分", () => {
+  const r = run({ steps: [refreshStep({ throws: true })] });
+  assert.match(r.output, /发起请求时异常/); assert.doesNotMatch(r.output, /网站验证页/);
+});
 test("兼容 statusCode 响应字段", () => {
   run({ steps: [refreshStep({ statusCode: true }), statusStep(status(), { statusCode: true })] });
 });

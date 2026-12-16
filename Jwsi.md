@@ -35,6 +35,12 @@ https://raw.githubusercontent.com/Nshandeshu/loon-scripts/main/Jwsi.plugin
 
 ## 接口依据与验证
 
+### 网络错误排查
+
+脚本日志带有“请求超时”“DNS 解析失败”“TLS/证书连接失败”等分类时，说明请求未正常完成；没有 HTTP 状态码不能证明登录凭证失效。保持 `diagnose`，确认 Loon 已连接，在同一网络下用 Safari 打开贾维斯，并在 Loon 请求记录中查看 `jarvisai.to` 命中的规则和节点；必要时切换可用节点后再诊断。浏览器可访问不代表脚本请求必然可访问。
+
+日志仅依据 Loon 错误信息分类，不输出原始错误、凭证或请求体。没有响应正文时不会再猜测网站验证；只有响应中出现相关特征才提示疑似验证页。2026-12-16.2 版本新增这些诊断，但不代表手机端的连接故障已经解决。
+
 2026-12-16 根据贾维斯公开前端代码核对：
 
 - `POST /api/v1/auth/refresh`：JSON `{refresh_token: ...}`；成功响应外层 `code: 0`，`data` 包含 `access_token`、`refresh_token`。
